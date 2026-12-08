@@ -93,14 +93,17 @@ class Person extends Model
     {
         parent::boot();
 
-        static::created(function ($person) {
-            $person->apiupdate();
+        static::created(function (Person $person) {
+            if ($person->person_id) {
+                PersonApiUpdate::dispatch($person->id)->afterCommit();
+            }
         });
 
         static::retrieved(function (Person $person) {
-
-
-            $person->apiupdate();
+            if (! app()->runningInConsole() && $person->person_id && ! $person->trashed()
+                && (! $person->last_api_update || $person->last_api_update->lte(now()->subHour()))) {
+                $person->apiupdate();
+            }
         });
 
         static::saved(function (Person $person) {

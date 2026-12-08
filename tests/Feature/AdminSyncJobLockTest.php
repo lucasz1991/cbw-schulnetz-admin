@@ -4,10 +4,13 @@ namespace Tests\Feature;
 
 use App\Jobs\ApiUpdates\PersonApiUpdate;
 use App\Jobs\ApiUpdates\UserApiUpdate;
+use App\Models\Person;
 use Illuminate\Bus\UniqueLock;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
@@ -65,6 +68,39 @@ class AdminSyncJobLockTest extends TestCase
 
         Bus::assertDispatchedTimes(UserApiUpdate::class, 1);
         Bus::assertDispatchedTimes(PersonApiUpdate::class, 1);
+    }
+
+    public function test_only_stale_active_people_are_queued_when_an_admin_reads_the_list(): void
+    {
+        Schema::create('persons', function (Blueprint $table): void {
+            $table->id();
+            $table->string('person_id')->nullable();
+            $table->timestamp('last_api_update')->nullable();
+            $table->softDeletes();
+        });
+        foreach ([
+            ['person_id' => '1-1', 'last_api_update' => now()->subMinutes(59)],
+            ['person_id' => '1-2', 'last_api_update' => now()->subHour()],
+            ['person_id' => '1-3', 'last_api_update' => null, 'deleted_at' => now()],
+            ['person_id' => null, 'last_api_update' => null],
+        ] as $person) {
+            DB::table('persons')->insert($person);
+        }
+
+        $consoleMode = new \ReflectionProperty($this->app, 'isRunningInConsole');
+        $previousMode = $consoleMode->getValue($this->app);
+        $consoleMode->setValue($this->app, false);
+        try {
+            Person::withTrashed()->get();
+        } finally {
+            $consoleMode->setValue($this->app, $previousMode);
+        }
+
+        Bus::assertDispatchedTimes(PersonApiUpdate::class, 1);
+        Bus::assertDispatched(PersonApiUpdate::class, fn ($job) => $job->personPk === 2);
+
+        Person::findOrFail(1)->apiupdate();
+        Bus::assertDispatched(PersonApiUpdate::class, fn ($job) => $job->personPk === 1);
     }
 
     /** The worker of the Base installation releases the lock in its own cache only. */
