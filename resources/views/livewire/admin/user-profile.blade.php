@@ -183,46 +183,6 @@
                         </div>
                     </div>
                 </section>
-            @can('users.edit')
-                @if($user->role === 'tutor')
-                    <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-                        <form wire:submit="previewUvsTutor" class="space-y-2">
-                            <label for="uvs-tutor-person-id" class="block text-sm font-semibold text-slate-800">
-                                Weitere UVS-Dozentenperson
-                            </label>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <input id="uvs-tutor-person-id" wire:model="uvsTutorPersonId" type="text"
-                                    maxlength="40" autocomplete="off" placeholder="UVS-Personen-ID"
-                                    class="rounded-md border-slate-300 text-sm">
-                                <x-ui.buttons.button-basic type="submit" :size="'sm'" :mode="'basic'">
-                                    UVS-Person prüfen
-                                </x-ui.buttons.button-basic>
-                            </div>
-                            @error('uvsTutorPersonId')
-                                <p role="alert" class="text-sm text-red-700">{{ $message }}</p>
-                            @enderror
-                        </form>
-
-                        @if($uvsTutorCandidate)
-                            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                                <div class="space-y-1 text-sm text-slate-700">
-                                    <p class="font-semibold">{{ $uvsTutorCandidate['vorname'] }} {{ $uvsTutorCandidate['nachname'] }}</p>
-                                    <p>
-                                        Institut {{ $uvsTutorCandidate['institut_id'] }}
-                                        · Person {{ $uvsTutorCandidate['person_id'] }}
-                                        · Mitarbeiter {{ $uvsTutorCandidate['mitarbeiter_id'] }}
-                                    </p>
-                                    <p>Die Verknüpfung gilt für alle {{ $uvsTutorCandidate['course_count'] }} UVS-Kurszuordnungen dieser Person.</p>
-                                </div>
-                                <x-ui.buttons.button-basic type="button" wire:click="linkUvsTutor"
-                                    wire:loading.attr="disabled" :size="'sm'" :mode="'basic'">
-                                    Mit diesem Konto verknüpfen
-                                </x-ui.buttons.button-basic>
-                            </div>
-                        @endif
-                    </section>
-                @endif
-            @endcan
             @if(auth()->user()->isAdmin())
                 @if($persons->count())
                     @foreach($persons as $person)
